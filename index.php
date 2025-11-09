@@ -43,7 +43,7 @@ add_action('admin_print_footer_scripts', function() {
     })();
     </script>
     <?php
-// 3️⃣ Remove "is currently editing" lock after submit// 3️⃣ Remove "is currently editing" lock after submit
+// 3️⃣ Remove "is currently editing" lock after submit// 
 add_action('transition_post_status', function($new_status, $old_status, $post) {
     if ($new_status === 'pending') {
         // Immediately clear any lock when moved to pending
@@ -59,4 +59,17 @@ add_action('clear_edit_lock_event_retry', function($post_id) {
     delete_post_meta($post_id, '_edit_lock');
     delete_post_meta($post_id, '_edit_last');
 });
+
+// 4️⃣ After post is published, author can view but not edit/delete
+add_filter('map_meta_cap', function($caps, $cap, $user_id, $args) {
+    if (in_array($cap, ['edit_post', 'delete_post']) && !empty($args[0])) {
+        $post = get_post($args[0]);
+        if ($post && $post->post_status === 'publish' && (int) $post->post_author === (int) $user_id) {
+            // Block authors from editing/deleting their own published posts
+            $caps[] = 'do_not_allow';
+        }
+    }
+    return $caps;
+}, 10, 4);
+
 
